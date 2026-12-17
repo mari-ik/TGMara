@@ -106,11 +106,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private int positionNewsOrContacts() {
         return 2;
     }
-    private int positionContacts() {
-        return conceptNavigation ? 3 : positionNewsOrContacts();
-    }
     private int positionProfile() {
-        return conceptNavigation ? 4 : POSITION_PROFILE;
+        return POSITION_PROFILE;
     }
     /** Settings, or Calls when the user asked for that tab; with News there is no Calls tab. */
     private static final int POSITION_CALLS_OR_SETTINGS = 0;
@@ -130,7 +127,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         switch (index) {
             case INDEX_CHATS: return positionChats();
             case INDEX_NEWS: return positionNewsOrContacts();
-            case INDEX_CONTACTS: return positionContacts();
+            case INDEX_CONTACTS: return positionNewsOrContacts();
             case INDEX_SETTINGS:
             case INDEX_CALLS: return POSITION_CALLS_OR_SETTINGS;
             default: return positionProfile();
@@ -145,7 +142,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     /** A News change came while the pager moved: it is applied at the scroll's end. */
     private boolean optionalTabsPending;
     /** Pages of a kind that is no longer theirs: each is dropped once the pager rests on another page, see {@link #checkReplacedFragments}. */
-    private final boolean[] replaceFragmentAtPosition = new boolean[conceptNavigation ? 5 : TABS_COUNT];
+    private final boolean[] replaceFragmentAtPosition = new boolean[TABS_COUNT];
 
     private static final int ANIMATOR_ID_TABS_VISIBLE = 0;
     private final BoolAnimator animatorTabsVisible = new BoolAnimator(ANIMATOR_ID_TABS_VISIBLE,
@@ -352,7 +349,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (tabsView == null || tabs[INDEX_CONTACTS] == null) {
             return;
         }
-        if (newsTabShown && !conceptNavigation) {
+        if (newsTabShown) {
             tabs[INDEX_CONTACTS].setCounter(null, true, false);
             return;
         }
@@ -856,7 +853,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     protected int getFragmentsCount() {
-        return conceptNavigation ? 5 : TABS_COUNT;
+        return TABS_COUNT;
     }
 
     @Override
@@ -895,9 +892,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     protected BaseFragment createBaseFragmentAt(int position) {
-        if (conceptNavigation && position == positionContacts()) {
-            return createContactsPage();
-        } else if (position == positionNewsOrContacts()) {
+        if (position == positionNewsOrContacts()) {
             if (newsTabShown) {
                 BaseFragment news = org.telegram.ui.mara.MaraScreenFactory.createNews();
                 news.setCurrentAccount(currentAccount);
@@ -1225,7 +1220,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private void checkUi_optionalTabsVisible(boolean animated) {
         if (tabsView != null) {
             tabsView.setViewVisible(tabs[INDEX_NEWS], newsTabShown, animated);
-            tabsView.setViewVisible(tabs[INDEX_CONTACTS], conceptNavigation || !newsTabShown, animated);
+            tabsView.setViewVisible(tabs[INDEX_CONTACTS], !conceptNavigation && !newsTabShown, animated);
             tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callsTabShown, animated);
             tabsView.setViewVisible(tabs[INDEX_CALLS], callsTabShown, animated);
         }
