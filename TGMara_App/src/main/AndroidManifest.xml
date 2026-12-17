@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        android:name="org.telegram.messenger.ApplicationLoaderImpl"
+        android:label="@string/MaraAppName"
+        android:icon="@mipmap/mara_launcher"
+        android:roundIcon="@mipmap/mara_launcher"
+        android:allowBackup="false"
+        android:restoreAnyVersion="false"
+        android:testOnly="false"
+        tools:replace="android:name,android:label,android:icon,android:roundIcon,android:allowBackup,android:restoreAnyVersion">
+        <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
+        <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
+    </application>
+</manifest>

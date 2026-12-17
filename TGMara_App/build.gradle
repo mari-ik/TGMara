@@ -1,0 +1,92 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.telegram.build-app-plugin'
+
+def signingPath = System.getenv('MARA_SIGNING_KEY')
+def signingPassword = System.getenv('MARA_STORE_PASSWORD')
+def updatesEndpoint = System.getenv('MARA_UPDATES_URL') ?: ''
+if (updatesEndpoint.contains('"') || updatesEndpoint.contains('\\') || updatesEndpoint.contains('\n')) {
+    throw new GradleException('Invalid update endpoint')
+}
+
+android {
+    namespace 'dev.enodia.tgmara'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    ndkVersion '27.2.12479018'
+
+    defaultConfig {
+        applicationId 'dev.enodia.tgmara'
+        minSdk 23
+        targetSdk 36
+        versionCode Integer.parseInt(System.getenv('MARA_VERSION_CODE') ?: '100')
+        versionName System.getenv('MARA_VERSION_NAME') ?: '0.1.0'
+        multiDexEnabled true
+        buildConfigField 'String', 'MARA_UPDATES_URL', '"' + updatesEndpoint + '"'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+
+    signingConfigs {
+        mara {
+            if (signingPath) {
+                storeFile file(signingPath)
+                storePassword signingPassword
+                keyAlias 'tgmara'
+                keyPassword System.getenv('MARA_KEY_PASSWORD') ?: signingPassword
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            debuggable false
+            jniDebuggable false
+            minifyEnabled false
+            signingConfig signingConfigs.mara
+        }
+        standalone {
+            matchingFallbacks = ['standalone', 'release']
+            debuggable false
+            jniDebuggable false
+            minifyEnabled false
+            signingConfig signingConfigs.mara
+        }
+    }
+
+    flavorDimensions = ['minApi']
+    productFlavors { afat {} }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+        coreLibraryDesugaringEnabled true
+    }
+    buildFeatures { buildConfig = true }
+    androidResources {
+        noCompress += 'pack'
+        localeFilters += ['zz', 'ru']
+    }
+    packaging { jniLibs { useLegacyPackaging = true } }
+    lint { checkReleaseBuilds = false }
+}
+
+dependencies {
+    implementation project(':TMessagesProj')
+    implementation project(':MaraConceptUi')
+    implementation 'androidx.core:core:1.16.0'
+    implementation 'androidx.fragment:fragment:1.8.9'
+    implementation files('../TMessagesProj/libs/libgsaverification-client.aar')
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+}
+
+telegramApp { apkName = 'TG-Mara.apk' }
+
+tasks.matching { it.name in ['preAfatStandaloneBuild', 'preAfatDebugBuild'] }.configureEach {
+    doFirst {
+        if (!signingPath || !signingPassword) {
+            throw new GradleException('Private signing configuration is required')
+        }
+        if (!(System.getenv('MARA_API_ID') ?: '').matches('[1-9][0-9]*') ||
+                !(System.getenv('MARA_API_HASH') ?: '').matches('[a-fA-F0-9]{32}')) {
+            throw new GradleException('Private Telegram application configuration is required')
+        }
+    }
+}
